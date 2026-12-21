@@ -1,0 +1,74 @@
+# Throwaway stack used only for functional tests in the pipeline.
+name: shopci
+x-db: &db
+  DB_PASSWORD: ci-test-only
+  DB_HOST: postgres
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ci-test-only
+      POSTGRES_DB: shop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -h 127.0.0.1"]
+      interval: 3s
+      retries: 30
+
+  product-service:
+    image: ${DOCKERHUB_USER:-asadalishah1}/shop-product-service:${IMAGE_TAG:-latest}
+    build: ./services/product-service
+    environment: *db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5001/readyz')"]
+      interval: 3s
+      retries: 30
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  order-service:
+    image: ${DOCKERHUB_USER:-asadalishah1}/shop-order-service:${IMAGE_TAG:-latest}
+    build: ./services/order-service
+    environment: *db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5002/readyz')"]
+      interval: 3s
+      retries: 30
+    depends_on:
+      postgres: {condition: service_healthy}
+      product-service: {condition: service_healthy}
+
+  frontend:
+    image: ${DOCKERHUB_USER:-asadalishah1}/shop-frontend:${IMAGE_TAG:-latest}
+    build: ./services/frontend
+    depends_on:
+      product-service: {condition: service_healthy}
+      order-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/')"]
+      interval: 3s
+      retries: 30
+
+  selenium:
+    image: selenium/standalone-chrome:4.27.0
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4444/wd/hub/status"]
+      interval: 3s
+      retries: 30
+
+  tests:
+    image: python:3.12-slim
+    profiles: [test]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work
+    volumes: [".:/work"]
+    environment:
+      HOME: /tmp
+      BASE_URL: http://frontend:5000
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+    command: >
+      sh -c "pip install --user -q -r tests/functional/requirements.txt &&
+      python -m pytest tests/functional -p no:cacheprovider
+      --junitxml=reports/functional.xml --html=reports/functional.html --self-contained-html"

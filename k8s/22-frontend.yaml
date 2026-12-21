@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: shop
+spec:
+  # no replicas field: the HorizontalPodAutoscaler owns it
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata:
+      labels: {app: frontend}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+    spec:
+      containers:
+        - name: frontend
+          image: asadalishah1/shop-frontend:__TAG__
+          ports: [{containerPort: 5000}]
+          env:
+            - {name: PRODUCT_SERVICE_URL, value: "http://product-service:5001"}
+            - {name: ORDER_SERVICE_URL, value: "http://order-service:5002"}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 5000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: 5000}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          lifecycle:
+            preStop:        # let the Service stop sending traffic before shutdown
+              exec: {command: [sleep, "5"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: shop
+spec:
+  type: NodePort
+  selector: {app: frontend}
+  ports: [{port: 5000, targetPort: 5000, nodePort: 30080}]

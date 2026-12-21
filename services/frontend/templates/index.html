@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barakah Store</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1c2b24}
+    h1{color:#0f6b46;margin-bottom:4px} small{color:#667}
+    table{width:100%;border-collapse:collapse;margin:8px 0 24px}
+    th,td{border-bottom:1px solid #dde;padding:8px;text-align:left}
+    select,input,button{padding:8px;font-size:1rem}
+    button{background:#0f6b46;color:#fff;border:0;border-radius:4px;cursor:pointer}
+    .ok{background:#e4f6ec;padding:10px} .err{background:#fdeaea;padding:10px}
+  </style>
+</head>
+<body>
+  <h1>Barakah Store</h1>
+  <small>Version <span id="version">{{ version }}</span> · served by <span id="pod">{{ pod }}</span></small>
+  {% if message %}<p class="ok" id="message">{{ message }}</p>{% endif %}
+  {% if error %}<p class="err" id="error">{{ error }}</p>{% endif %}
+  {% if degraded %}<p class="err">Some services are unavailable.</p>{% endif %}
+
+  <h2>Products</h2>
+  <table id="products">
+    <tr><th>Item</th><th>Price (Rs)</th><th>Stock</th></tr>
+    {% for p in products %}
+    <tr class="product"><td>{{ p.name }}</td><td>{{ p.price }}</td><td id="stock-{{ p.id }}">{{ p.stock }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Place an order</h2>
+  <form method="post" action="/order">
+    <select name="product_id" id="product">
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+    <input name="quantity" id="quantity" type="number" value="1" required>
+    <button id="order-button" type="submit">Order</button>
+  </form>
+
+  <h2>Recent orders</h2>
+  <table id="orders">
+    <tr><th>#</th><th>Item</th><th>Qty</th><th>Total (Rs)</th></tr>
+    {% for o in orders %}
+    <tr class="order"><td>{{ o.id }}</td><td>{{ o.product_name }}</td><td>{{ o.quantity }}</td><td>{{ o.total }}</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
