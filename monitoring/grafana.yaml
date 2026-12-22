@@ -39,7 +39,7 @@ spec:
             - {name: dashboards, mountPath: /var/lib/grafana/dashboards}
           readinessProbe: {httpGet: {path: /api/health, port: 3000}}
           resources:
-            requests: {cpu: 100m, memory: 200Mi}
+            requests: {cpu: 50m, memory: 200Mi}
             limits: {cpu: 500m, memory: 512Mi}
       volumes:
         - {name: provisioning, configMap: {name: grafana-provisioning}}
