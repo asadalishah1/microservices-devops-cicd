@@ -78,7 +78,7 @@ spec:
           volumeMounts: [{name: config, mountPath: /etc/prometheus}]
           readinessProbe: {httpGet: {path: /-/ready, port: 9090}}
           resources:
-            requests: {cpu: 200m, memory: 400Mi}
+            requests: {cpu: 50m, memory: 400Mi}
             limits: {cpu: "1", memory: 1Gi}
       volumes:
         - name: config
